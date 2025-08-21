@@ -1,0 +1,385 @@
+<div class="container">
+  <h1>Sistema de Gerenciamento de Pessoas</h1>
+  
+  <!-- Seção de Pesquisa -->
+  <div class="search-section">
+    <h2>Pesquisar Pessoas</h2>
+    <div class="search-form">
+      <div class="search-group">
+        <div class="form-group">
+          <label for="searchId">Pesquisar por ID:</label>
+          <div class="input-with-button">
+            <input 
+              type="number" 
+              id="searchId" 
+              [(ngModel)]="searchId"
+              placeholder="Digite o ID"
+              class="form-control">
+            <button 
+              class="btn btn-secondary"
+              (click)="pesquisarPorId()"
+              [disabled]="!searchId || loading">
+              Buscar
+            </button>
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="searchCpf">Pesquisar por CPF:</label>
+          <div class="input-with-button">
+            <input 
+              type="text" 
+              id="searchCpf" 
+              [(ngModel)]="searchCpf"
+              placeholder="123.456.789-01"
+              maxlength="14"
+              class="form-control"
+              (input)="formatarCPFPesquisa($event)"
+              (keydown)="permitirApenasNumerosCPF($event)">
+            <button 
+              class="btn btn-secondary"
+              (click)="pesquisarPorCpf()"
+              [disabled]="!searchCpf || loading">
+              Buscar
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="search-actions">
+        <button 
+          class="btn btn-info"
+          (click)="limparPesquisa()"
+          [disabled]="loading">
+          Limpar Filtros
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Lista de Pessoas Cadastradas -->
+  <div class="list-section">
+    <h2>Pessoas Cadastradas</h2>
+    <div class="actions-header">
+      <button 
+        class="btn btn-outline-primary"
+        (click)="listarTodasPessoas()"
+        [disabled]="loading">
+        <i class="icon-refresh"></i> Atualizar Lista
+      </button>
+    </div>
+    
+    <div class="table-container" *ngIf="pessoas.length > 0">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>CPF</th>
+            <th>Data Nasc.</th>
+            <th>Sexo</th>
+            <th>Altura</th>
+            <th>Peso</th>
+            <th>Idade</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let pessoa of pessoas" 
+              [class.selected]="pessoa.id === pessoaSelecionada?.id">
+            <td>{{ pessoa.id }}</td>
+            <td>{{ pessoa.nome }}</td>
+            <td>{{ pessoa.cpf }}</td>
+            <td>{{ pessoa.data_nasc | date:'dd/MM/yyyy' }}</td>
+            <td>{{ pessoa.sexo === 'M' ? 'Masculino' : 'Feminino' }}</td>
+            <td>{{ pessoa.altura }}m</td>
+            <td>{{ pessoa.peso }}kg</td>
+            <td>{{ pessoa.idade }} anos</td>
+            <td>
+              <div class="action-buttons">
+                <button 
+                  class="btn btn-sm btn-outline-primary"
+                  (click)="selecionarPessoa(pessoa)"
+                  [disabled]="loading">
+                  Selecionar
+                </button>
+                <button 
+                  class="btn btn-sm btn-warning"
+                  (click)="selecionarParaEdicao(pessoa)"
+                  [disabled]="loading">
+                  Editar
+                </button>
+                <button 
+                  class="btn btn-sm btn-danger"
+                  (click)="excluirPessoa(pessoa)"
+                  [disabled]="loading">
+                  Excluir
+                </button>
+                <button 
+                  class="btn btn-sm btn-success"
+                  (click)="calcularPesoIdealDireto(pessoa)"
+                  [disabled]="loading">
+                  Peso Ideal
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    
+    <!-- Controles de Paginação -->
+    <div class="pagination-controls" *ngIf="paginacao.total_pages > 0">
+      <div class="pagination-info">
+        <span>
+          Mostrando {{ pessoas.length }} de {{ paginacao.total_items }} pessoa(s) - 
+          Página {{ paginacao.current_page }} de {{ paginacao.total_pages }}
+        </span>
+      </div>
+      
+      <div class="pagination-size">
+        <label for="pageSize">Itens por página:</label>
+        <select 
+          #pageSizeSelect
+          id="pageSize" 
+          [(ngModel)]="paginacao.page_size" 
+          (change)="alterarTamanhoPagina(+pageSizeSelect.value)"
+          class="form-control-sm">
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      
+      <div class="pagination-buttons">
+        <button 
+          class="btn btn-outline-secondary btn-sm"
+          (click)="paginaAnterior()"
+          [disabled]="!paginacao.has_previous || loading">
+          « Anterior
+        </button>
+        
+        <span class="page-numbers">
+          <button 
+            *ngFor="let page of getPaginasExibicao()"
+            class="btn btn-sm"
+            [class.btn-primary]="page === paginacao.current_page"
+            [class.btn-outline-secondary]="page !== paginacao.current_page"
+            (click)="irParaPagina(page)"
+            [disabled]="loading">
+            {{ page }}
+          </button>
+        </span>
+        
+        <button 
+          class="btn btn-outline-secondary btn-sm"
+          (click)="proximaPagina()"
+          [disabled]="!paginacao.has_next || loading">
+          Próxima »
+        </button>
+      </div>
+    </div>
+    
+    <div *ngIf="pessoas.length === 0 && !loading" class="no-data">
+      <i class="icon-info"></i> Nenhuma pessoa cadastrada. Use o formulário abaixo para adicionar a primeira pessoa.
+    </div>
+  </div>
+  
+  <!-- Formulário de Cadastro/Edição -->
+  <div class="form-section">
+    <h2>{{ pessoaSelecionada ? 'Editar Pessoa' : 'Cadastrar Nova Pessoa' }}</h2>
+    <form #pessoaForm="ngForm" (ngSubmit)="onSubmit()" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nome">Nome *</label>
+          <input 
+            type="text" 
+            id="nome" 
+            name="nome"
+            [(ngModel)]="pessoaAtual.nome"
+            #nome="ngModel"
+            required
+            maxlength="255"
+            class="form-control"
+            [class.invalid]="nome.invalid && nome.touched">
+          <div class="error-message" *ngIf="nome.invalid && nome.touched">
+            Nome é obrigatório
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="cpf">CPF *</label>
+          <input 
+            type="text" 
+            id="cpf" 
+            name="cpf"
+            [(ngModel)]="pessoaAtual.cpf"
+            #cpf="ngModel"
+            required
+            pattern="^\d{3}\.\d{3}\.\d{3}-\d{2}$"
+            placeholder="123.456.789-01"
+            maxlength="14"
+            class="form-control"
+            [class.invalid]="cpf.invalid && cpf.touched"
+            (input)="formatarCPF($event)"
+            (keydown)="permitirApenasNumerosCPF($event)">
+          <div class="error-message" *ngIf="cpf.invalid && cpf.touched">
+            CPF deve estar no formato XXX.XXX.XXX-XX
+          </div>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="data_nasc">Data de Nascimento *</label>
+          <input 
+            type="date" 
+            id="data_nasc" 
+            name="data_nasc"
+            [(ngModel)]="pessoaAtual.data_nasc"
+            #dataNasc="ngModel"
+            required
+            [max]="dataMaxima"
+            class="form-control"
+            [class.invalid]="dataNasc.invalid && dataNasc.touched">
+          <div class="error-message" *ngIf="dataNasc.invalid && dataNasc.touched">
+            Data de nascimento é obrigatória e não pode ser futura
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="sexo">Sexo *</label>
+          <select 
+            id="sexo" 
+            name="sexo"
+            [(ngModel)]="pessoaAtual.sexo"
+            #sexo="ngModel"
+            required
+            class="form-control"
+            [class.invalid]="sexo.invalid && sexo.touched">
+            <option value="">Selecione...</option>
+            <option value="M">Masculino</option>
+            <option value="F">Feminino</option>
+          </select>
+          <div class="error-message" *ngIf="sexo.invalid && sexo.touched">
+            Sexo é obrigatório
+          </div>
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="altura">Altura (m) *</label>
+          <input 
+            type="text" 
+            id="altura" 
+            name="altura"
+            [(ngModel)]="pessoaAtual.altura"
+            #altura="ngModel"
+            required
+            placeholder="175 (cm)"
+            maxlength="5"
+            class="form-control"
+            [class.invalid]="altura.invalid && altura.touched"
+            (input)="formatarAltura($event)"
+            (keydown)="permitirApenasNumerosAltura($event)">
+          <div class="error-message" *ngIf="altura.invalid && altura.touched">
+            Altura deve estar entre 0.1 e 3.0 metros
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="peso">Peso (kg) *</label>
+          <input 
+            type="text" 
+            id="peso" 
+            name="peso"
+            [(ngModel)]="pessoaAtual.peso"
+            #peso="ngModel"
+            required
+            placeholder="705 (70.5 kg)"
+            maxlength="6"
+            class="form-control"
+            [class.invalid]="peso.invalid && peso.touched"
+            (input)="formatarPeso($event)"
+            (keydown)="permitirApenasNumerosPeso($event)">
+          <div class="error-message" *ngIf="peso.invalid && peso.touched">
+            Peso deve estar entre 0.1 e 500 kg
+          </div>
+        </div>
+      </div>
+      
+      <!-- Botões do Formulário -->
+      <div class="form-actions">
+        <button 
+          type="submit" 
+          class="btn btn-primary btn-large"
+          [disabled]="!pessoaForm.valid || loading">
+          <i class="icon-save"></i>
+          {{ pessoaSelecionada ? 'Atualizar Pessoa' : 'Cadastrar Pessoa' }}
+        </button>
+        
+        <button 
+          type="button" 
+          class="btn btn-secondary"
+          (click)="cancelarEdicao()"
+          *ngIf="pessoaSelecionada">
+          <i class="icon-cancel"></i>
+          Cancelar
+        </button>
+        
+        <button 
+          type="button" 
+          class="btn btn-outline-secondary"
+          (click)="limparFormulario()">
+          <i class="icon-clear"></i>
+          Limpar Campos
+        </button>
+      </div>
+    </form>
+  </div>
+  
+  <!-- Loading Indicator -->
+  <div *ngIf="loading" class="loading">
+    Carregando...
+  </div>
+  
+  <!-- Mensagens -->
+  <div *ngIf="mensagem" 
+       class="alert" 
+       [class.alert-success]="!erro"
+       [class.alert-error]="erro">
+    {{ mensagem }}
+  </div>
+  
+  <!-- Modal de Peso Ideal -->
+  <div *ngIf="pesoIdealModal" class="modal-overlay" (click)="fecharModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <h3>Peso Ideal Calculado</h3>
+      <div class="peso-ideal-info">
+        <p><strong>Nome:</strong> {{ pesoIdealData?.nome }}</p>
+        <p><strong>Sexo:</strong> {{ pesoIdealData?.sexo === 'M' ? 'Masculino' : 'Feminino' }}</p>
+        <p><strong>Altura:</strong> {{ pesoIdealData?.altura }}m</p>
+        <p><strong>Peso Atual:</strong> {{ pesoIdealData?.peso_atual }}kg</p>
+        <p><strong>Peso Ideal:</strong> {{ pesoIdealData?.peso_ideal }}kg</p>
+        <p><strong>Diferença:</strong> 
+          <span [class.positive]="pesoIdealData && pesoIdealData.diferenca > 0"
+                [class.negative]="pesoIdealData && pesoIdealData.diferenca < 0">
+            {{ pesoIdealData?.diferenca }}kg
+          </span>
+        </p>
+        <p class="interpretation">
+          <em>
+            {{ pesoIdealData && pesoIdealData.diferenca < 0 ? 
+               'Você está acima do peso ideal' : 
+               pesoIdealData && pesoIdealData.diferenca > 0 ? 
+               'Você está abaixo do peso ideal' : 
+               'Você está no peso ideal' }}
+          </em>
+        </p>
+      </div>
+      <button class="btn btn-primary" (click)="fecharModal()">Fechar</button>
+    </div>
+  </div>
+</div>
